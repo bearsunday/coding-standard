@@ -37,8 +37,8 @@ vendor/bin/phpcs --standard=BearSunday src/
 
 ### Scoping path-sensitive sniffs
 
-Seven sniffs gate on a loose substring match against the file path —
-`ReturnStatic`, `NoSuperglobals`, `NoAbstractResource`, `NoFinalResource`,
+Eight sniffs gate on a loose substring match against the file path —
+`ReturnStatic`, `NoSuperglobals`, `NoAbstractResource`, `NoResourceBaseClass`, `NoFinalResource`,
 `HeaderConstant`, and `StatusCodeConstant` trigger on any path containing
 `/Resource/`; `NoNewService` triggers on `/Resource/`, `/Service/`, or
 `/Domain/`. Every `BearSunday` sniff excludes `*/tests/*`, so test-mirror
@@ -193,8 +193,7 @@ Alternatives mentioned in the error message: `#[QueryParam]`, `#[CookieParam]`, 
 **Trigger:** any `abstract class` declaration inside a file whose path contains
 `/Resource/`.
 
-**Rule:** Resource classes must be concrete. Shared abstract base classes should
-live outside the Resource directory, for example `Support\Resource`.
+**Rule:** Resource classes must be concrete. Share code by injecting a class.
 
 Abstract methods are not flagged; this rule targets only abstract class
 declarations.
@@ -205,6 +204,31 @@ abstract class BasePageResource { ... }
 
 // Good — inside Resource/
 class ArticlePageResource { ... }
+```
+
+### BearSunday.Resources.NoResourceBaseClass
+
+**Trigger:** a `class` in a file whose path contains `/Resource/`, or a trait
+`use` inside it.
+
+**Rule:** A Resource class extends only `BEAR\Resource\ResourceObject` (or
+extends nothing), and uses no trait of the application. The application is the
+namespace before the `Resource` segment (`MyVendor\Todo` of
+`MyVendor\Todo\Resource\Page`); a framework trait such as
+`BEAR\Streamer\StreamTransferInject` is not reported. Names are resolved
+through the file's `use` imports, aliases and namespace. Share code by injecting
+a class; a Page that only shows an App resource declares
+`#[Embed(rel: '_self', ...)]`.
+
+- `BaseClassFound` — the class extends something other than `ResourceObject`
+- `TraitFound` — the class body uses a trait of the application
+
+```php
+// Bad — inside Resource/
+class TodoPage extends AbstractPage { ... }
+
+// Good — inside Resource/
+class TodoPage extends ResourceObject { ... }
 ```
 
 ### BearSunday.Resources.NoFinalResource

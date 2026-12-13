@@ -63,6 +63,9 @@
     <rule ref="BearSunday.Resources.NoAbstractResource">
         <exclude-pattern>*/tests/*</exclude-pattern>
     </rule>
+    <rule ref="BearSunday.Resources.NoResourceBaseClass">
+        <exclude-pattern>*/tests/*</exclude-pattern>
+    </rule>
     <rule ref="BearSunday.Resources.NoFinalResource">
         <exclude-pattern>*/tests/*</exclude-pattern>
     </rule>
