@@ -27,6 +27,7 @@ use function strtolower;
 use function trim;
 
 use const T_CLASS;
+use const T_EXTENDS;
 use const T_NAMESPACE;
 use const T_OPEN_CURLY_BRACKET;
 use const T_OPEN_PARENTHESIS;
@@ -64,11 +65,23 @@ final class NoResourceBaseClassSniff implements Sniff
             return;
         }
 
-        $parent = $phpcsFile->findExtendedClassName($stackPtr);
-        if ($parent === false) {
+        $opener = $tokens[$stackPtr]['scope_opener'] ?? null;
+        if ($opener === null) {
             return;
         }
 
+        // findExtendedClassName() returns false when a comment follows extends.
+        $extends = $phpcsFile->findNext(T_EXTENDS, $stackPtr + 1, $opener);
+        if ($extends === false) {
+            return;
+        }
+
+        $parentPtr = $phpcsFile->findNext(Tokens::EMPTY_TOKENS, $extends + 1, $opener, true);
+        if ($parentPtr === false) {
+            return;
+        }
+
+        $parent   = $tokens[$parentPtr]['content'];
         $resolved = $this->resolve($phpcsFile, $stackPtr, $parent);
         if (strcasecmp($resolved, self::RESOURCE_OBJECT) === 0) {
             return;
@@ -144,6 +157,10 @@ final class NoResourceBaseClassSniff implements Sniff
 
         $imports   = $this->imports($phpcsFile, $classPtr);
         $namespace = $imports['namespace'];
+        if ($first === 'namespace') {
+            return ltrim($namespace . $rest, '\\');
+        }
+
         if (isset($imports['aliases'][$first])) {
             return $imports['aliases'][$first] . $rest;
         }

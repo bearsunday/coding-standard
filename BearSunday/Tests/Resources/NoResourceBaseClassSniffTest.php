@@ -72,11 +72,13 @@ final class NoResourceBaseClassSniffTest extends SniffTestCase
         );
         $errors = $result['errors'];
 
-        $this->assertSame([32, 37, 42, 47, 54, 76, 79, 125], array_keys($errors));
+        $this->assertSame([32, 37, 42, 47, 54, 76, 79, 125, 129, 136], array_keys($errors));
         $this->assertStringEndsWith('BaseClassFound', (string) $this->firstErrorOnLine($errors, 32)['source']);
         $this->assertStringEndsWith('TraitFound', (string) $this->firstErrorOnLine($errors, 54)['source']);
         $message = (string) $this->firstErrorOnLine($errors, 79)['message'];
         $this->assertStringContainsString('Fixtures\\Resource\\SomeTrait', $message);
+        $message = (string) $this->firstErrorOnLine($errors, 136)['message'];
+        $this->assertStringContainsString('"Fixtures\\Resource\\PageTrait"', $message);
     }
 
     public function testSniffResolvesNamesInABracedNamespace(): void

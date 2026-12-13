@@ -124,3 +124,14 @@ class LowerCaseTraitResource extends ResourceObject
     // ERROR: the application namespace matches without case
     use \fixtures\Support\PageTrait;
 }
+
+// ERROR: a comment after extends does not hide the parent
+class CommentedParentResource extends /* c */ AbstractPage
+{
+}
+
+class RelativeTraitResource extends ResourceObject
+{
+    // ERROR: namespace\ resolves to the current namespace
+    use namespace\PageTrait;
+}
