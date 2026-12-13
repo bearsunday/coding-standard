@@ -227,7 +227,12 @@ final class NoResourceBaseClassSniff implements Sniff
 
         $aliases = [];
         foreach (explode(',', $list) as $item) {
-            $words = preg_split('/\s+as\s+/i', trim($item));
+            $item = trim($item);
+            if (preg_match('/^(function|const)\s/i', $item) === 1) {
+                continue;
+            }
+
+            $words = preg_split('/\s+as\s+/i', $item);
             if ($words === false || $words[0] === '') {
                 continue;
             }

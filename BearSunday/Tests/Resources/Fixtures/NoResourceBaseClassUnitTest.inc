@@ -135,3 +135,10 @@ class RelativeTraitResource extends ResourceObject
     // ERROR: namespace\ resolves to the current namespace
     use namespace\PageTrait;
 }
+
+// No error: a const member of a group import is not a class alias
+use BEAR\Resource\{ResourceObject as GroupedRo, const X as GroupedRo};
+
+class MixedGroupResource extends GroupedRo
+{
+}
