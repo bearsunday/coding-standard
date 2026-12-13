@@ -136,8 +136,8 @@ class RelativeTraitResource extends ResourceObject
     use namespace\PageTrait;
 }
 
-// No error: a const member of a group import is not a class alias
-use BEAR\Resource\{ResourceObject as GroupedRo, const X as GroupedRo};
+// No error: a const or function member of a group import is not a class alias
+use BEAR\Resource\{ResourceObject as GroupedRo, const X as GroupedRo, function f as GroupedRo};
 
 class MixedGroupResource extends GroupedRo
 {
