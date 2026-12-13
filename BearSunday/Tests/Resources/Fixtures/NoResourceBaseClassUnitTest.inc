@@ -84,3 +84,43 @@ class AppTraitResource extends ResourceObject
 // OK: anonymous class
 $anonymous = new class extends AbstractPage {
 };
+
+class HookResource extends ResourceObject
+{
+    public array $items {
+        get {
+            // OK: the use of a closure in a property hook is not a trait
+            $f = function () use ($x) {
+                return $x;
+            };
+
+            return [$f()];
+        }
+    }
+}
+
+class CommentedTraitResource extends ResourceObject
+{
+    // OK: a comment in the use statement is not part of a name
+    use /* c */ \BEAR\Streamer\StreamTransferInject;
+    use ResourceInject, // first
+        \BEAR\Sunday\Inject\AppInject;
+}
+
+use BEAR\Resource\ResourceObject /* c */ as Ro;
+
+// OK: a comment in an import is not part of the name
+class CommentedImportResource extends Ro
+{
+}
+
+// OK: class names are case-insensitive
+class LowerCaseResource extends \bear\resource\resourceobject
+{
+}
+
+class LowerCaseTraitResource extends ResourceObject
+{
+    // ERROR: the application namespace matches without case
+    use \fixtures\Support\PageTrait;
+}

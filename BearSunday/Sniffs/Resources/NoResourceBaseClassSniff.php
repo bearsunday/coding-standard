@@ -6,6 +6,7 @@ namespace BearSunday\Sniffs\Resources;
 
 use PHP_CodeSniffer\Files\File;
 use PHP_CodeSniffer\Sniffs\Sniff;
+use PHP_CodeSniffer\Util\Tokens;
 
 use function array_diff;
 use function array_key_last;
@@ -21,12 +22,14 @@ use function preg_split;
 use function str_contains;
 use function str_replace;
 use function str_starts_with;
+use function strcasecmp;
 use function strtolower;
 use function trim;
 
 use const T_CLASS;
 use const T_NAMESPACE;
 use const T_OPEN_CURLY_BRACKET;
+use const T_OPEN_PARENTHESIS;
 use const T_SEMICOLON;
 use const T_USE;
 
@@ -67,7 +70,7 @@ final class NoResourceBaseClassSniff implements Sniff
         }
 
         $resolved = $this->resolve($phpcsFile, $stackPtr, $parent);
-        if ($resolved === self::RESOURCE_OBJECT) {
+        if (strcasecmp($resolved, self::RESOURCE_OBJECT) === 0) {
             return;
         }
 
@@ -83,8 +86,15 @@ final class NoResourceBaseClassSniff implements Sniff
 
     private function processUse(File $phpcsFile, int $stackPtr): void
     {
-        $conditions = $phpcsFile->getTokens()[$stackPtr]['conditions'];
+        $tokens     = $phpcsFile->getTokens();
+        $conditions = $tokens[$stackPtr]['conditions'];
         if ($conditions === [] || end($conditions) !== T_CLASS) {
+            return;
+        }
+
+        // PHPCS gives a property hook no scope, so the use of a closure in a hook reaches here.
+        $next = $phpcsFile->findNext(Tokens::EMPTY_TOKENS, $stackPtr + 1, null, true);
+        if ($next === false || $tokens[$next]['code'] === T_OPEN_PARENTHESIS) {
             return;
         }
 
@@ -95,10 +105,13 @@ final class NoResourceBaseClassSniff implements Sniff
 
         $classPtr = (int) array_key_last($conditions);
         $app      = $this->appNamespace($this->imports($phpcsFile, $classPtr)['namespace']);
-        $list     = $phpcsFile->getTokensAsString($stackPtr + 1, $end - $stackPtr - 1);
-        foreach (explode(',', $list) as $name) {
+        if ($app === '') {
+            return;
+        }
+
+        foreach (explode(',', $this->code($phpcsFile, $stackPtr + 1, $end)) as $name) {
             $trait = $this->resolve($phpcsFile, $classPtr, trim($name));
-            if ($app !== '' && ! str_starts_with($trait, $app . '\\')) {
+            if (! str_starts_with(strtolower($trait), strtolower($app) . '\\')) {
                 continue;
             }
 
@@ -155,16 +168,16 @@ final class NoResourceBaseClassSniff implements Sniff
                 continue;
             }
 
-            $end = $phpcsFile->findNext(T_SEMICOLON, $i + 1);
+            $stop = $code === T_NAMESPACE ? [T_SEMICOLON, T_OPEN_CURLY_BRACKET] : [T_SEMICOLON];
+            $end  = $phpcsFile->findNext($stop, $i + 1);
             if ($end === false) {
                 break;
             }
 
-            $text = trim($phpcsFile->getTokensAsString($i + 1, $end - $i - 1));
+            $text = $this->code($phpcsFile, $i + 1, $end);
             if ($code === T_NAMESPACE) {
-                if (preg_match('/^[\w\\\\]+$/', $text) === 1) {
-                    $namespace = $text;
-                }
+                $namespace = preg_match('/^[\w\\\\]+$/', $text) === 1 ? $text : '';
+                $aliases   = [];
 
                 continue;
             }
@@ -208,6 +221,18 @@ final class NoResourceBaseClassSniff implements Sniff
         }
 
         return $aliases;
+    }
+
+    /** The source between two tokens, with each comment as a space. */
+    private function code(File $phpcsFile, int $start, int $end): string
+    {
+        $tokens = $phpcsFile->getTokens();
+        $code   = '';
+        for ($i = $start; $i < $end; $i++) {
+            $code .= isset(Tokens::COMMENT_TOKENS[$tokens[$i]['code']]) ? ' ' : $tokens[$i]['content'];
+        }
+
+        return trim($code);
     }
 
     private function lastSegment(string $name): string

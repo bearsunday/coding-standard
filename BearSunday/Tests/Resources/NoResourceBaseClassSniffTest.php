@@ -23,6 +23,9 @@ final class NoResourceBaseClassSniffTest extends SniffTestCase
     private string $supportFile  = '';
     private string $tempDir      = '';
 
+    /** @var list<string> */
+    private array $copiedFiles = [];
+
     protected function setUp(): void
     {
         $this->tempDir = sys_get_temp_dir() . '/BearSundayTests-' . getmypid() . '-' . uniqid('', true);
@@ -44,7 +47,7 @@ final class NoResourceBaseClassSniffTest extends SniffTestCase
 
     protected function tearDown(): void
     {
-        foreach ([$this->resourceFile, $this->supportFile] as $file) {
+        foreach ([$this->resourceFile, $this->supportFile, ...$this->copiedFiles] as $file) {
             if (! file_exists($file)) {
                 continue;
             }
@@ -69,11 +72,34 @@ final class NoResourceBaseClassSniffTest extends SniffTestCase
         );
         $errors = $result['errors'];
 
-        $this->assertSame([32, 37, 42, 47, 54, 76, 79], array_keys($errors));
+        $this->assertSame([32, 37, 42, 47, 54, 76, 79, 125], array_keys($errors));
         $this->assertStringEndsWith('BaseClassFound', (string) $this->firstErrorOnLine($errors, 32)['source']);
         $this->assertStringEndsWith('TraitFound', (string) $this->firstErrorOnLine($errors, 54)['source']);
         $message = (string) $this->firstErrorOnLine($errors, 79)['message'];
         $this->assertStringContainsString('Fixtures\\Resource\\SomeTrait', $message);
+    }
+
+    public function testSniffResolvesNamesInABracedNamespace(): void
+    {
+        $errors = $this->errorsIn('NoResourceBaseClassBracedNamespace.inc');
+
+        $this->assertSame([16], array_keys($errors));
+        $message = (string) $this->firstErrorOnLine($errors, 16)['message'];
+        $this->assertStringContainsString('Fixtures\\Resource\\Page\\PageTrait', $message);
+    }
+
+    public function testSniffForgetsTheImportsOfAnEarlierNamespace(): void
+    {
+        $errors = $this->errorsIn('NoResourceBaseClassTwoNamespaces.inc');
+
+        $this->assertSame([15, 18], array_keys($errors));
+        $this->assertStringEndsWith('BaseClassFound', (string) $this->firstErrorOnLine($errors, 15)['source']);
+        $this->assertStringEndsWith('TraitFound', (string) $this->firstErrorOnLine($errors, 18)['source']);
+    }
+
+    public function testSniffReportsNoTraitWithoutAnApplicationNamespace(): void
+    {
+        $this->assertSame([], $this->errorsIn('NoResourceBaseClassNoNamespace.inc'));
     }
 
     public function testSniffIgnoresFilesOutsideResourcePath(): void
@@ -84,5 +110,15 @@ final class NoResourceBaseClassSniffTest extends SniffTestCase
         );
 
         $this->assertSame([], $result['errors']);
+    }
+
+    /** @return array<int, array<int, list<array<string, mixed>>>> */
+    private function errorsIn(string $fixture): array
+    {
+        $file = $this->tempDir . '/Resource/Page/' . $fixture . '.php';
+        self::assertTrue(copy(__DIR__ . '/Fixtures/' . $fixture, $file));
+        $this->copiedFiles[] = $file;
+
+        return $this->processSniff($this->sniffPath('Resources', 'NoResourceBaseClassSniff'), $file)['errors'];
     }
 }
