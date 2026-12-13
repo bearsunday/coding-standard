@@ -17,8 +17,7 @@ use const T_CLASS;
 /**
  * Forbids abstract class declarations inside Resource files.
  *
- * Resource classes should be concrete entry points. Shared abstract base
- * classes belong outside the Resource directory, for example Support\Resource.
+ * Resource classes are concrete entry points. Share code by injecting a class.
  *
  * Sniff: BearSunday.Resources.NoAbstractResource
  */
@@ -48,8 +47,7 @@ final class NoAbstractResourceSniff implements Sniff
         $className = $phpcsFile->getDeclarationName($nextToken) ?? 'unknown';
 
         $phpcsFile->addError(
-            'Resource class "%s" must not be abstract. '
-            . 'Move shared abstract base classes outside the Resource directory, for example Support\\Resource.',
+            'Resource class "%s" must not be abstract. Share code by injecting a class.',
             $stackPtr,
             'AbstractResourceFound',
             [$className],

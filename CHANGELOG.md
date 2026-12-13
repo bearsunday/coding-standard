@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `BearSunday.Resources.NoResourceBaseClass` reports a Resource class that extends anything but `BEAR\Resource\ResourceObject` or uses a trait of the application. Share code by injecting a class
+
+### Changed
+- The `NoAbstractResource` message no longer suggests moving abstract bases to `Support\Resource`. Share code by injecting a class
+
 ### Removed
 - The `@Inject, @Named` group in the docblock annotation order: BEAR.Sunday injects with attributes, and no annotation of that name is left to order
 
